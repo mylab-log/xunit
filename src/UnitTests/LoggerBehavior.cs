@@ -4,14 +4,14 @@ using Microsoft.Extensions.Logging.Console;
 using Moq;
 using MyLab.Log.XUnit;
 using Xunit.Abstractions;
-using Xunit;
+using Xunit.Sdk;
 
 namespace UnitTests
 {
     public class LoggerBehavior
     {
         [Fact]
-        public void ShouldWriteLogToOutput()
+        public void ShouldWriteLogToOutputWithServices()
         {
             //Arrange
             string? outputMessage = null;
@@ -31,12 +31,13 @@ namespace UnitTests
             logger.LogInformation("Foo");
 
             //Assert
-            Assert.StartsWith($"[40m[32minfo[39m[22m[49m: UnitTests.{nameof(LoggerBehavior)}[0]", outputMessage);
-            Assert.Contains("Foo", outputMessage);
+            Assert.NotNull(outputMessage);
+            Assert.StartsWith($"[40m[32minfo[39m[22m[49m: UnitTests.{nameof(LoggerBehavior)}[0]", outputMessage!);
+            Assert.Contains("Foo", outputMessage!);
         }
 
         [Fact]
-        public void ShouldUseConsoleFormatter()
+        public void ShouldUseConsoleFormatterWithServices()
         {
             //Arrange
             string? outputMessage = null;
@@ -59,6 +60,27 @@ namespace UnitTests
             //Assert
             Assert.NotNull(outputMessage);
             Assert.Equal($"<6>UnitTests.{nameof(LoggerBehavior)}[0] Foo", outputMessage!.TrimEnd());
+        }
+
+        [Fact]
+        public void ShouldWriteLogToOutput()
+        {
+            //Arrange
+            string? outputMessage = null;
+
+            var outputMock = new Mock<ITestOutputHelper>();
+            outputMock
+                .Setup(o => o.WriteLine(It.IsAny<string>()))
+                .Callback<string>(msg => outputMessage = msg);
+
+            var logger = new XUnitLogger("cat", outputMock.Object);
+
+            //Act
+            logger.LogInformation("Foo");
+
+            //Assert
+            Assert.NotNull(outputMessage);
+            Assert.Equal("info: cat[0] Foo", outputMessage?.Trim());
         }
     }
 }
